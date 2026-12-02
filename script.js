@@ -1,510 +1,188 @@
-// Modern JavaScript for Portfolio Website
+(function () {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// DOM Content Loaded
-document.addEventListener('DOMContentLoaded', function() {
-    initializeNavigation();
-    initializeScrollAnimations();
-    initializeTypingEffect();
-    initializeSmoothScrolling();
-    initializeIntersectionObserver();
-    initializeParallaxEffects();
-    initializeTooltips();
-});
+  /* ---------- Theme ---------- */
+  $('#themeToggle').addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+  });
 
-// Navigation functionality
-function initializeNavigation() {
-    const hamburger = document.querySelector('.hamburger');
-    const navMenu = document.querySelector('.nav-menu');
-    const navLinks = document.querySelectorAll('.nav-link');
+  /* ---------- Mobile menu ---------- */
+  const menuBtn = $('#menuBtn');
+  const navLinks = $('#navLinks');
+  const setMenu = (open) => {
+    navLinks.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.addEventListener('click', () => setMenu(!navLinks.classList.contains('open')));
+  $$('a', navLinks).forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
-    // Toggle mobile menu
-    hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('active');
-        navMenu.classList.toggle('active');
+  /* ---------- Nav state + active section ---------- */
+  const nav = $('#nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 20);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const linkMap = new Map($$('.nav-links a').map((a) => [a.getAttribute('href').slice(1), a]));
+  const sectionObs = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (en.isIntersecting) {
+        linkMap.forEach((a) => a.classList.remove('active'));
+        const a = linkMap.get(en.target.id);
+        if (a) a.classList.add('active');
+      }
     });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  $$('main section[id]').forEach((s) => sectionObs.observe(s));
 
-    // Close menu when clicking on links
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('active');
-            navMenu.classList.remove('active');
-        });
-    });
-
-    // Close menu when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!hamburger.contains(e.target) && !navMenu.contains(e.target)) {
-            hamburger.classList.remove('active');
-            navMenu.classList.remove('active');
-        }
-    });
-
-    // Navbar scroll effect
-    window.addEventListener('scroll', () => {
-        const navbar = document.querySelector('.navbar');
-        if (window.scrollY > 100) {
-            navbar.style.background = 'rgba(255, 255, 255, 0.98)';
-            navbar.style.boxShadow = '0 2px 20px rgba(0, 0, 0, 0.1)';
-        } else {
-            navbar.style.background = 'rgba(255, 255, 255, 0.95)';
-            navbar.style.boxShadow = 'none';
-        }
-    });
-
-    // Active navigation link highlighting
-    updateActiveNavLink();
-    window.addEventListener('scroll', updateActiveNavLink);
-}
-
-function updateActiveNavLink() {
-    const sections = document.querySelectorAll('section[id]');
-    const navLinks = document.querySelectorAll('.nav-link');
-    
-    let current = '';
-    sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.clientHeight;
-        if (window.scrollY >= sectionTop - 200) {
-            current = section.getAttribute('id');
-        }
-    });
-
-    navLinks.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href') === `#${current}`) {
-            link.classList.add('active');
-        }
-    });
-}
-
-// Scroll animations
-function initializeScrollAnimations() {
-    // Animate elements on scroll
-    const animateElements = document.querySelectorAll('.timeline-item, .project-card, .skill-category, .education-item');
-    
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
+  /* ---------- Typed roles ---------- */
+  const roles = ['AI systems', 'cloud infrastructure', 'data platforms', 'trustworthy ML', 'LLM pipelines'];
+  const typed = $('#typed');
+  if (!reduceMotion && typed) {
+    let r = 0, i = roles[0].length, deleting = true;
+    const tick = () => {
+      const word = roles[r];
+      i += deleting ? -1 : 1;
+      typed.textContent = word.slice(0, i);
+      let delay = deleting ? 45 : 85;
+      if (!deleting && i === word.length) { deleting = true; delay = 1900; }
+      else if (deleting && i === 0) { deleting = false; r = (r + 1) % roles.length; delay = 300; }
+      setTimeout(tick, delay);
     };
+    setTimeout(tick, 2200);
+  }
 
-    const animateObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-            }
-        });
-    }, observerOptions);
-
-    animateElements.forEach(el => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(30px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        animateObserver.observe(el);
-    });
-}
-
-// Typing effect for hero section
-function initializeTypingEffect() {
-    const typewriterElement = document.querySelector('.hero-subtitle');
-    if (!typewriterElement) return;
-
-    const text = typewriterElement.textContent;
-    typewriterElement.textContent = '';
-    
-    let index = 0;
-    const typeSpeed = 100;
-
-    function typeWriter() {
-        if (index < text.length) {
-            typewriterElement.textContent += text.charAt(index);
-            index++;
-            setTimeout(typeWriter, typeSpeed);
-        }
-    }
-
-    // Start typing effect after page load
-    setTimeout(typeWriter, 1000);
-}
-
-// Smooth scrolling for navigation links
-function initializeSmoothScrolling() {
-    const navLinks = document.querySelectorAll('a[href^="#"]');
-    
-    navLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            
-            const targetId = link.getAttribute('href');
-            const targetSection = document.querySelector(targetId);
-            
-            if (targetSection) {
-                const navbarHeight = document.querySelector('.navbar').offsetHeight;
-                const targetPosition = targetSection.offsetTop - navbarHeight - 20;
-                
-                window.scrollTo({
-                    top: targetPosition,
-                    behavior: 'smooth'
-                });
-            }
-        });
-    });
-}
-
-// Intersection Observer for fade-in animations
-function initializeIntersectionObserver() {
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
+  /* ---------- Reveal + counters ---------- */
+  const countUp = (el) => {
+    const target = +el.dataset.count, suffix = el.dataset.suffix || '';
+    if (reduceMotion) { el.textContent = target + suffix; return; }
+    const start = performance.now(), dur = 1400;
+    const step = (t) => {
+      const p = Math.min((t - start) / dur, 1);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))) + suffix;
+      if (p < 1) requestAnimationFrame(step);
     };
-
-    const fadeInObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-            }
-        });
-    }, observerOptions);
-
-    // Add fade-in class to elements
-    const fadeElements = document.querySelectorAll('.stat, .cert-item, .contact-item');
-    fadeElements.forEach(el => {
-        el.classList.add('fade-in');
-        fadeInObserver.observe(el);
+    requestAnimationFrame(step);
+  };
+  const revealObs = new IntersectionObserver((entries, obs) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('in');
+      $$('[data-count]', en.target).forEach(countUp);
+      obs.unobserve(en.target);
     });
-}
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  $$('.reveal').forEach((el, idx) => {
+    el.style.transitionDelay = (el.closest('.hero') ? idx * 90 : 0) + 'ms';
+    revealObs.observe(el);
+  });
 
-// Parallax effects for floating elements
-function initializeParallaxEffects() {
-    const floatingElements = document.querySelectorAll('.floating-element');
-    
-    window.addEventListener('scroll', () => {
-        const scrolled = window.pageYOffset;
-        const rate = scrolled * -0.5;
-        
-        floatingElements.forEach((element, index) => {
-            const speed = (index + 1) * 0.1;
-            element.style.transform = `translateY(${rate * speed}px)`;
-        });
+  /* ---------- Card spotlight ---------- */
+  document.addEventListener('pointermove', (e) => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  /* ---------- Project filters ---------- */
+  $$('.chip').forEach((chip) => chip.addEventListener('click', () => {
+    $$('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+    const f = chip.dataset.filter;
+    $$('.project').forEach((p) => {
+      const show = f === 'all' || p.dataset.cat.split(' ').includes(f);
+      p.classList.toggle('hide', !show);
+      if (show) p.classList.add('in');
     });
-}
+  }));
 
-// Tooltips for skill tags
-function initializeTooltips() {
-    const skillTags = document.querySelectorAll('.skill-tag');
-    
-    skillTags.forEach(tag => {
-        tag.addEventListener('mouseenter', (e) => {
-            const tooltip = createTooltip(getSkillDescription(tag.textContent));
-            document.body.appendChild(tooltip);
-            positionTooltip(tooltip, e.target);
-        });
-        
-        tag.addEventListener('mouseleave', () => {
-            const tooltip = document.querySelector('.tooltip');
-            if (tooltip) {
-                tooltip.remove();
-            }
-        });
-    });
-}
+  /* ---------- Copy email ---------- */
+  const toast = $('#toast');
+  const showToast = (msg) => {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove('show'), 1800);
+  };
+  $('#copyEmail').addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(e.currentTarget.dataset.email); showToast('Email copied ✓'); }
+    catch { showToast(e.currentTarget.dataset.email); }
+  });
 
-function createTooltip(text) {
-    const tooltip = document.createElement('div');
-    tooltip.className = 'tooltip';
-    tooltip.textContent = text;
-    tooltip.style.cssText = `
-        position: absolute;
-        background: #1e293b;
-        color: white;
-        padding: 8px 12px;
-        border-radius: 6px;
-        font-size: 12px;
-        z-index: 1000;
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        pointer-events: none;
-        white-space: nowrap;
-    `;
-    
-    setTimeout(() => {
-        tooltip.style.opacity = '1';
-    }, 10);
-    
-    return tooltip;
-}
-
-function positionTooltip(tooltip, target) {
-    const rect = target.getBoundingClientRect();
-    const tooltipRect = tooltip.getBoundingClientRect();
-    
-    const top = rect.top - tooltipRect.height - 8;
-    const left = rect.left + (rect.width - tooltipRect.width) / 2;
-    
-    tooltip.style.top = `${top + window.scrollY}px`;
-    tooltip.style.left = `${left}px`;
-}
-
-function getSkillDescription(skill) {
-    const descriptions = {
-        'Python': 'High-level programming language for data science and automation',
-        'C#': 'Object-oriented language for .NET applications',
-        'Java': 'Platform-independent programming language',
-        'R': 'Statistical computing and data analysis language',
-        'SQL': 'Database query and management language',
-        'Azure Synapse': 'Analytics service for big data and data warehousing',
-        'Azure AI Foundry': 'AI development platform for building intelligent applications',
-        'Azure Data Factory': 'Cloud-based data integration service',
-        'Azure Functions': 'Serverless compute service',
-        'Azure Storage': 'Scalable cloud storage solution',
-        'Spark': 'Unified analytics engine for big data processing',
-        'Databricks': 'Unified analytics platform for data engineering',
-        'MongoDB': 'Document-oriented NoSQL database',
-        'MySQL': 'Open-source relational database',
-        'PostgreSQL': 'Advanced open-source relational database',
-        'Git': 'Version control system for tracking changes',
-        'Docker': 'Containerization platform for applications',
-        'Jenkins': 'Automation server for CI/CD pipelines',
-        'Linux': 'Open-source operating system',
-        'Postman': 'API testing and collaboration platform',
-        'ReactJS': 'JavaScript library for building user interfaces',
-        'Angular': 'Web application framework',
-        'Django': 'High-level Python web framework'
-    };
-    
-    return descriptions[skill] || 'Technology expertise';
-}
-
-// Enhanced scroll effects
-function initializeScrollEffects() {
-    let ticking = false;
-    
-    function updateScrollEffects() {
-        const scrolled = window.pageYOffset;
-        const viewportHeight = window.innerHeight;
-        
-        // Update floating elements with different speeds
-        const floatingElements = document.querySelectorAll('.floating-element');
-        floatingElements.forEach((element, index) => {
-            const speed = (index + 1) * 0.05;
-            const yPos = -(scrolled * speed);
-            element.style.transform = `translateY(${yPos}px)`;
-        });
-        
-        // Fade out hero content as user scrolls
-        const heroContent = document.querySelector('.hero-content');
-        if (heroContent) {
-            const opacity = Math.max(0, 1 - scrolled / viewportHeight);
-            heroContent.style.opacity = opacity;
+  /* ---------- Réplica hex map illustration ---------- */
+  const svg = $('.hexmap');
+  if (svg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const size = 13, w = Math.sqrt(3) * size, h = 1.5 * size;
+    const cx0 = 150, cy0 = 130;
+    const colors = ['#2b3a67', '#3d4f8f', '#6a5acd', '#b48cff', '#f2a65a', '#ef5b5b'];
+    // deterministic pseudo-random
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let row = -8; row <= 8; row++) {
+      for (let col = -9; col <= 9; col++) {
+        const x = cx0 + col * w + (row & 1 ? w / 2 : 0);
+        const y = cy0 + row * h;
+        const d = Math.hypot(x - cx0 + 30, y - cy0 + 10);
+        if (d > 125 + rand() * 20) continue;
+        const intensity = Math.max(0, 1 - d / 140) + (rand() - 0.5) * 0.35;
+        const ci = Math.max(0, Math.min(colors.length - 1, Math.floor(intensity * colors.length)));
+        const pts = [];
+        for (let k = 0; k < 6; k++) {
+          const a = Math.PI / 180 * (60 * k - 30);
+          pts.push((x + size * Math.cos(a)).toFixed(1) + ',' + (y + size * Math.sin(a)).toFixed(1));
         }
-        
-        ticking = false;
+        const p = document.createElementNS(NS, 'polygon');
+        p.setAttribute('points', pts.join(' '));
+        p.setAttribute('fill', colors[ci]);
+        p.setAttribute('opacity', (0.45 + intensity * 0.55).toFixed(2));
+        svg.appendChild(p);
+      }
     }
-    
-    function requestScrollUpdate() {
-        if (!ticking) {
-            requestAnimationFrame(updateScrollEffects);
-            ticking = true;
-        }
+    for (let k = 0; k < 2; k++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', cx0 - 30); c.setAttribute('cy', cy0 - 10); c.setAttribute('r', 14);
+      c.setAttribute('class', 'epi');
+      svg.appendChild(c);
     }
-    
-    window.addEventListener('scroll', requestScrollUpdate);
-}
+  }
 
-// Initialize enhanced scroll effects
-initializeScrollEffects();
+  /* ---------- Live GitHub repos ---------- */
+  const SKIP = new Set(['portafolio', 'nicolasbejar.github.io', 'sofias-birthday']);
+  const LANG = { Python: '#3572A5', TypeScript: '#3178c6', JavaScript: '#f1e05a', HTML: '#e34c26', 'Jupyter Notebook': '#DA5B0B', Java: '#b07219', R: '#198CE7', 'C#': '#178600' };
+  const timeAgo = (d) => {
+    const s = (Date.now() - new Date(d)) / 1000;
+    const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600]];
+    for (const [u, sec] of units) { const n = Math.floor(s / sec); if (n >= 1) return `${n} ${u}${n > 1 ? 's' : ''} ago`; }
+    return 'just now';
+  };
+  const esc = (t) => String(t || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  fetch('https://api.github.com/users/nicolasbejar/repos?sort=pushed&per_page=20')
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((repos) => {
+      const list = repos.filter((r) => !r.fork && !SKIP.has(r.name)).slice(0, 4);
+      if (!list.length) return;
+      $('#ghList').innerHTML = list.map((r) => `
+        <a class="gh-item" href="${esc(r.html_url)}" target="_blank" rel="noopener">
+          <span class="gh-name">${esc(r.name)}</span>
+          <span class="gh-desc">${esc(r.description) || 'No description yet.'}</span>
+          <span class="gh-meta">
+            ${r.language ? `<span><i class="lang-dot" style="background:${LANG[r.language] || '#888'}"></i>${esc(r.language)}</span>` : ''}
+            <span>Updated ${timeAgo(r.pushed_at)}</span>
+          </span>
+        </a>`).join('');
+      const box = $('#ghLive');
+      box.hidden = false;
+      revealObs.observe(box);
+    })
+    .catch(() => { /* offline or rate-limited: section stays hidden */ });
 
-// Performance optimization: Debounced resize handler
-function debounce(func, wait) {
-    let timeout;
-    return function executedFunction(...args) {
-        const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-    };
-}
-
-// Responsive handling
-const handleResize = debounce(() => {
-    // Recalculate positions and sizes on resize
-    const navbar = document.querySelector('.navbar');
-    const heroSection = document.querySelector('.hero');
-    
-    // Ensure proper mobile navigation state
-    if (window.innerWidth > 768) {
-        const navMenu = document.querySelector('.nav-menu');
-        const hamburger = document.querySelector('.hamburger');
-        navMenu.classList.remove('active');
-        hamburger.classList.remove('active');
-    }
-}, 250);
-
-window.addEventListener('resize', handleResize);
-
-// Enhanced loading animation
-function initializeLoadingAnimation() {
-    const body = document.body;
-    body.style.opacity = '0';
-    
-    window.addEventListener('load', () => {
-        body.style.transition = 'opacity 0.5s ease';
-        body.style.opacity = '1';
-        
-        // Trigger entrance animations
-        setTimeout(() => {
-            const heroTitle = document.querySelector('.hero-title');
-            const heroButtons = document.querySelector('.hero-buttons');
-            const socialLinks = document.querySelector('.social-links');
-            
-            if (heroTitle) heroTitle.classList.add('fade-in-up');
-            if (heroButtons) heroButtons.classList.add('fade-in-up');
-            if (socialLinks) socialLinks.classList.add('fade-in-up');
-        }, 300);
-    });
-}
-
-initializeLoadingAnimation();
-
-// Add CSS for active nav link
-const style = document.createElement('style');
-style.textContent = `
-    .nav-link.active {
-        color: var(--primary-color) !important;
-    }
-    
-    .nav-link.active::after {
-        width: 100% !important;
-    }
-    
-    .tooltip {
-        font-family: 'Inter', sans-serif;
-    }
-    
-    .tooltip::after {
-        content: '';
-        position: absolute;
-        top: 100%;
-        left: 50%;
-        margin-left: -5px;
-        border-width: 5px;
-        border-style: solid;
-        border-color: #1e293b transparent transparent transparent;
-    }
-`;
-document.head.appendChild(style);
-
-// Enhanced form handling (if contact form is added later)
-function initializeFormHandling() {
-    const forms = document.querySelectorAll('form');
-    
-    forms.forEach(form => {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            // Add form submission logic here
-            const submitButton = form.querySelector('button[type="submit"]');
-            if (submitButton) {
-                const originalText = submitButton.textContent;
-                submitButton.textContent = 'Sending...';
-                submitButton.disabled = true;
-                
-                // Simulate form submission
-                setTimeout(() => {
-                    submitButton.textContent = 'Message Sent!';
-                    setTimeout(() => {
-                        submitButton.textContent = originalText;
-                        submitButton.disabled = false;
-                        form.reset();
-                    }, 2000);
-                }, 1000);
-            }
-        });
-    });
-}
-
-// Easter egg: Konami code
-function initializeEasterEgg() {
-    const konamiCode = [
-        'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
-        'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
-        'KeyB', 'KeyA'
-    ];
-    
-    let userInput = [];
-    
-    document.addEventListener('keydown', (e) => {
-        userInput.push(e.code);
-        
-        if (userInput.length > konamiCode.length) {
-            userInput.shift();
-        }
-        
-        if (userInput.length === konamiCode.length && 
-            userInput.every((key, index) => key === konamiCode[index])) {
-            
-            // Activate easter egg
-            document.body.style.animation = 'rainbow 2s infinite';
-            
-            const style = document.createElement('style');
-            style.textContent = `
-                @keyframes rainbow {
-                    0% { filter: hue-rotate(0deg); }
-                    100% { filter: hue-rotate(360deg); }
-                }
-            `;
-            document.head.appendChild(style);
-            
-            setTimeout(() => {
-                document.body.style.animation = '';
-                style.remove();
-            }, 5000);
-            
-            userInput = [];
-        }
-    });
-}
-
-initializeEasterEgg();
-
-// Console message for developers
-console.log(`
-╭─────────────────────────────────────────╮
-│  Welcome to Nicolas Bejar's Portfolio!  │
-│                                         │
-│  Built with modern web technologies:    │
-│  • Vanilla JavaScript (ES6+)           │
-│  • CSS3 with Custom Properties         │
-│  • Intersection Observer API           │
-│  • Responsive Design                   │
-│                                         │
-│  Interested in the code? Check it out:  │
-│  github.com/nicolasbejar                │
-╰─────────────────────────────────────────╯
-`);
-
-// Performance monitoring
-function initializePerformanceMonitoring() {
-    // Log page load performance
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            const navigation = performance.getEntriesByType('navigation')[0];
-            const loadTime = navigation.loadEventEnd - navigation.loadEventStart;
-            
-            console.log(`Page loaded in ${loadTime.toFixed(2)}ms`);
-            
-            // Track largest contentful paint
-            const observer = new PerformanceObserver((entryList) => {
-                const entries = entryList.getEntries();
-                entries.forEach((entry) => {
-                    console.log(`LCP: ${entry.startTime.toFixed(2)}ms`);
-                });
-            });
-            observer.observe({ entryTypes: ['largest-contentful-paint'] });
-        }, 0);
-    });
-}
-
-initializePerformanceMonitoring();
+  /* ---------- Footer year ---------- */
+  $('#year').textContent = new Date().getFullYear();
+})();

@@ -13,7 +13,7 @@ A modern, responsive portfolio website showcasing professional experience, educa
 
 ## 🚀 Live Demo
 
-Visit the live website: [nicolas-bejar-stanford.vercel.app](https://nicolas-bejar-stanford.vercel.app) (will be updated after deployment)
+Visit the live website: [nicolasbejar.github.io/portafolio](https://nicolasbejar.github.io/portafolio/)
 
 ## 📋 Sections
 
@@ -29,8 +29,9 @@ Visit the live website: [nicolas-bejar-stanford.vercel.app](https://nicolas-beja
 
 - **Frontend**: HTML5, CSS3, Vanilla JavaScript
 - **Styling**: Modern CSS with Custom Properties, Flexbox, Grid
-- **Icons**: Font Awesome 6.0
-- **Fonts**: Google Fonts (Inter)
+- **Icons**: Inline SVG
+- **Fonts**: Google Fonts (Inter, JetBrains Mono)
+- **Extras**: Dark/light theme, project filters, live GitHub repo feed
 - **Animations**: CSS Animations, Intersection Observer API
 - **Responsive**: Mobile-first design approach
 
